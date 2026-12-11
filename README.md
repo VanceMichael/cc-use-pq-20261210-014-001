@@ -17,3 +17,20 @@
 `issue` 仅签发已完成的试贴凭据。`verify` 独立打开并复算。用 `area` 查验这些部件的原始覆盖，用 `surface` 查看试贴成品的实际最上层，用 `pick` 查位置下的部件。用 `compare` 或 `review-change` 对比新旧版。每版的实际来件与试贴都独立保留。
 
 独立复检时，记录核查的人、对应的试贴动作及层原件。用 `reinspect` 整理每件的独立复检结果。`send-show` 只放行已独立复检的展示材料，`receive-show` 可以按接收点打开交接件并核对结果。摘要校验用于发现来件变化。
+
+## 阶段凭据与跨班复核
+
+整箱分批到件时，首批原件可能只够完成一两处试贴。`stage BOARD ARRIVALS PARTICIPANT ACTIONS DESTINATION` 在其余材料未到时签发一份自包含的 **STG1 阶段凭据**：它只收录日志零拒绝、且最终停在 `review` 的完整 place+review 链（例如首批 A 层两件），并内嵌工作台说明、这些试贴实际采用的层原件字节与动作记录；尚未确认或与认证试贴无关的原件字节不会写入凭据。动作格式与 `trial`/`issue` 相同，重复提交同一原件得到逐字节相同的凭据，不产生额外试贴或审批记录。
+
+`stage-open STAGE`（别名 `open-stage`、`stage-verify`、`stage-view`）在没有原目录、工作台说明和输入清单的新台上独立重开并复算，返回 `certified`（每件的收件号、原件指纹、几何、动作序号）、`blockers`（工作台指定但依据不齐的部件及沿 `under` 的支撑链）、`findings` 和凭据内原件的字节偏移。
+
+接班人拿到阶段凭据和后来的文件后，用 `stage-reconcile STAGE ARRIVAL_OR_LOT [MORE ...]` 复核；每个参数可以是一份到件清单 JSON（与 `inventory` 清单同构，项含 serial、claimedLayer、claimedEdition、file）或一个 `pack-lot` 整箱，多个参数对应把同一组来件拆成的数次交付。返回的 `ledger` 对每件给出四种桶：
+
+- `passed`：阶段确实通过、密封复算成立，且后来材料没有否定该件；未受补件影响的试贴 `redoRequired=false`，不需要学员重做。
+- `changed`：后来同版原件证明该件的坐标、尺寸、支撑编号或存在性与阶段依据不同（含掉换的同号外观相同箱单），附 `before/after` 与 `change`，`redoRequired=true`。
+- `blocked`：工作台要求但当前依据不齐，`blocker.chain` 给出“本件 → 缺失下层支撑”的链，`missingDocuments` 定位到具体原件。
+- `ready`：完整依据已齐，下一班可继续新试贴；阶段复核只读，不代登记任何记录。
+
+`conflicts` 把跨批次或批次内的同一收件号来源冲突、同层同版异件冲突归组，每份 `documents` 带 `SourceDocumentRef` 定位：清单路径+项序号+文件路径、阶段凭据内记录/载荷偏移、整箱目录记录与载荷偏移。`sourceProblems` 与 `truncations` 给出损坏/凭条不符和截断原件的期望/实得字节；整箱截断条目保留 `offset`、`recordOffset`、`state`（incomplete/bad-payload）。冲突只隔离对应收件号或层，同箱其他已有完整依据的部件仍为 `ready` 并可继续办理。报告整体带 `digest`，同一批输入重复复核结果稳定。
+
+`npm run stage-acceptance` 会在临时目录重演“拆成数次交付、掉换一份清单、截断原件与整箱、无原目录重开、三类结论区分”的完整验收流程并断言结果。

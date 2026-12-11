@@ -3,6 +3,9 @@ import { assemblyPlan, readBoard, type Board } from '../desk/assembly.js';
 import { acceptDeliveries, LAYERS, MAX_DELIVERIES, MAX_SOURCE_BYTES, type Envelope } from '../desk/intake.js';
 import { verifyTryout, type Tryout } from '../desk/trials.js';
 
+// 阶段凭据（部分到件、跨班交接）与完整签发件并列；实现见 stage-handover.ts。
+export * from './stage-handover.js';
+
 const MAGIC = Buffer.from('KRC1');
 const HASH = 32;
 const MAX_METADATA = 180 * 1024;

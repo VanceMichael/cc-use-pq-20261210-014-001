@@ -6,11 +6,34 @@ export type Layer = typeof LAYERS[number];
 export const MAX_DELIVERIES = 96;
 export const MAX_SOURCE_BYTES = 768 * 1024;
 
+export type SourceLocatorKind = 'manifest' | 'lot' | 'stage-credential' | 'file';
+
+export interface SourceLocator {
+  kind: SourceLocatorKind;
+  /** 清单或整箱文件的路径（调用方给出的原始参数） */
+  container?: string;
+  manifest?: string;
+  /** 清单项在清单中的序号（从 0 开始） */
+  itemIndex?: number;
+  /** 清单条目指向的原始层文件路径 */
+  file?: string;
+  lot?: string;
+  /** 原件载荷在容器中的绝对字节偏移 */
+  offset?: number;
+  /** 目录记录起始字节偏移 */
+  recordOffset?: number;
+  /** 阶段凭据自身的摘要（定位凭据内原件时） */
+  credential?: string;
+  payloadOffset?: number;
+}
+
 export interface Envelope {
   serial: string;
   claimedLayer: Layer;
   claimedEdition: number;
   raw: Buffer;
+  /** 该原件来自哪一份交付清单、哪个文件或整箱的哪个偏移，用于把冲突/截断定位到具体原件 */
+  locator?: SourceLocator;
 }
 
 interface Arrival {

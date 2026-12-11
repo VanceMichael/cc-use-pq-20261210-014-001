@@ -19,6 +19,8 @@ export interface Descriptor {
   claimedEdition:number;
   bytes:number;
   offset:number;
+  /** 目录记录（长度/层次/版号/长度/标签/摘要）在整箱中的起始字节 */
+  recordOffset:number;
   fingerprint:string;
 }
 
@@ -130,7 +132,8 @@ export function describeLot(raw:Buffer) {
     if (!/^[a-z][a-z0-9-]{0,31}$/.test(serial) || previous.localeCompare(serial,'en')>=0) {
       throw new LotError(at,'整箱目录收件号不唯一或未排好次序');
     }
-    records.push({serial,claimedLayer,claimedEdition,bytes,base:cumulative,fingerprint:r.field(SIGNATURE).toString('hex')});
+    records.push({serial,claimedLayer,claimedEdition,bytes,base:cumulative,recordOffset:at,
+      fingerprint:r.field(SIGNATURE).toString('hex')});
     cumulative+=bytes;
     previous=serial;
   }
